@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 [ -f oqilo-server ] || { echo "oqilo-server introuvable à côté de install.sh." >&2; exit 1; }
 
-PORT="${PORT:-8080}"
+PORT="${PORT:-8075}"
 DIR=/opt/oqilo
 
 id oqilo >/dev/null 2>&1 || useradd --system --home "$DIR" --shell /usr/sbin/nologin oqilo
