@@ -6,11 +6,13 @@ const API_URL_KEY = 'oqilo_api_url';
 const TOKEN_KEY = 'oqilo_token';
 const ACTIVE_FAMILY_KEY = 'oqilo_active_family_id';
 
-/** Vide si l'app installée ne connaît pas encore l'adresse du serveur. */
+/** Serveur utilisé par défaut dans l'app installée. Modifiable à l'écran de connexion. */
+const PRODUCTION_API_URL = 'https://oqilo.zactvps.duckdns.org';
+
 export function getDefaultApiUrl(): string {
   const configured = process.env.EXPO_PUBLIC_API_URL;
   if (configured) return configured;
-  if (!__DEV__) return '';
+  if (!__DEV__) return PRODUCTION_API_URL;
   // In Expo Go on a physical device, hostUri looks like "192.168.1.42:8081"
   const hostUri = Constants.expoConfig?.hostUri;
   if (hostUri) {
