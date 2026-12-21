@@ -121,18 +121,33 @@ interface FieldProps extends TextInputProps {
   containerStyle?: StyleProp<ViewStyle>;
 }
 
-export function Field({ label, containerStyle, style, ...input }: FieldProps) {
+export function Field({ label, containerStyle, style, secureTextEntry, ...input }: FieldProps) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const [hidden, setHidden] = useState(true);
   return (
     <View style={[styles.field, containerStyle]}>
       {label && <Text style={styles.label}>{label}</Text>}
-      <TextInput
-        accessibilityLabel={label || input.placeholder}
-        placeholderTextColor={colors.textMuted}
-        {...input}
-        style={[styles.input, style]}
-      />
+      <View style={styles.inputWrap}>
+        <TextInput
+          accessibilityLabel={label || input.placeholder}
+          placeholderTextColor={colors.textMuted}
+          {...input}
+          secureTextEntry={secureTextEntry && hidden}
+          style={[styles.input, secureTextEntry && styles.inputWithEye, style]}
+        />
+        {secureTextEntry && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hidden ? 'Afficher le mot de passe' : 'Masquer le mot de passe'}
+            hitSlop={4}
+            onPress={() => setHidden((v) => !v)}
+            style={styles.eye}
+          >
+            <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={22} color={colors.textMuted} />
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 }
@@ -402,6 +417,9 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.text,
       backgroundColor: colors.surface,
     },
+    inputWrap: { justifyContent: 'center' },
+    inputWithEye: { paddingRight: 48 },
+    eye: { position: 'absolute', right: 0, width: 48, height: 50, alignItems: 'center', justifyContent: 'center' },
     swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     swatch: {
       width: 44,
