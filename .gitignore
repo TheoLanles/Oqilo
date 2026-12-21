@@ -14,3 +14,13 @@ backend/tmp/
 .claude/settings.local.json
 
 __pycache__/
+
+# Binaire Linux du serveur
+/oqilo-server
+
+# Clé de signature et comptes de test : ne jamais publier
+/cle/
+*.jks
+*.keystore
+# Dépôt séparé de la politique de confidentialité
+/confidentialite/
