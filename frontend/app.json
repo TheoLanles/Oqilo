@@ -10,7 +10,7 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "com.theolanles.oqilo",
+      "package": "com.theo.oqilo",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#FFD84D",
