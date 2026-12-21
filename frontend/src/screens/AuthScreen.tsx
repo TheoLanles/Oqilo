@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -34,6 +34,8 @@ export function AuthScreen({ onAuthenticated }: Props) {
   const [loading, setLoading] = useState(false);
 
   const [showServerConfig, setShowServerConfig] = useState(false);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const scrollToEnd = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120);
   const [serverUrl, setServerUrl] = useState('');
 
   useEffect(() => {
@@ -98,9 +100,10 @@ export function AuthScreen({ onAuthenticated }: Props) {
   return (
     <KeyboardAvoidingView
       style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
     >
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[styles.scroll, { paddingBottom: 24 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
       >
@@ -166,7 +169,10 @@ export function AuthScreen({ onAuthenticated }: Props) {
             style={styles.serverToggle}
             accessibilityRole="button"
             accessibilityState={{ expanded: showServerConfig }}
-            onPress={() => setShowServerConfig((v) => !v)}
+            onPress={() => {
+              setShowServerConfig((v) => !v);
+              scrollToEnd();
+            }}
           >
             <Text style={styles.serverToggleText}>Adresse du serveur</Text>
             <Ionicons
@@ -180,6 +186,7 @@ export function AuthScreen({ onAuthenticated }: Props) {
               <Field
                 containerStyle={styles.flex}
                 value={serverUrl}
+                onFocus={scrollToEnd}
                 onChangeText={setServerUrl}
                 placeholder="http://192.168.1.42:8080"
                 autoCapitalize="none"
