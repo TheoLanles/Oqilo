@@ -2,7 +2,7 @@
   "expo": {
     "name": "Oqilo",
     "slug": "oqilo",
-    "version": "1.0.0",
+    "version": "1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -10,6 +10,8 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.theolanles.oqilo",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#FFD84D",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -24,7 +26,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Autoriser Oqilo à utiliser la caméra pour scanner un QR code familial ou le code-barres d’un produit."
+          "cameraPermission": "Autoriser Oqilo à utiliser la caméra pour scanner un code ou photographier un produit."
         }
       ],
       "expo-font",
@@ -34,6 +36,22 @@
           "backgroundColor": "#FFD84D",
           "image": "./assets/splash-icon.png",
           "imageWidth": 200
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Autoriser Oqilo à utiliser la caméra pour scanner un code ou photographier un produit.",
+          "photosPermission": "Autoriser Oqilo à ouvrir vos photos pour montrer un produit à la famille.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
         }
       ]
     ]

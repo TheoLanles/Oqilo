@@ -78,6 +78,7 @@ type ShoppingItem struct {
 	IsMissing     bool      `json:"isMissing"`
 	MissingBy     *string   `json:"missingBy,omitempty"`
 	MissingByName *string   `json:"missingByName,omitempty"`
+	PhotoID       string    `json:"photoId,omitempty"`
 	CreatedAt     time.Time `json:"createdAt"`
 	UpdatedAt     time.Time `json:"updatedAt"`
 }

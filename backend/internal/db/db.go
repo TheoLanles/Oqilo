@@ -122,6 +122,14 @@ CREATE TABLE IF NOT EXISTS pantry_items (
 	UNIQUE (family_id, name_key)
 );
 
+CREATE TABLE IF NOT EXISTS product_photos (
+	id TEXT PRIMARY KEY,
+	family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+	name_key TEXT NOT NULL,
+	data BLOB NOT NULL,
+	UNIQUE (family_id, name_key)
+);
+
 CREATE TABLE IF NOT EXISTS shopping_trips (
 	user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
 	list_id TEXT NOT NULL REFERENCES shopping_lists(id) ON DELETE CASCADE,

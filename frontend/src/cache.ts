@@ -39,6 +39,14 @@ export const cache = {
   removeItems: (listId: string) => {
     AsyncStorage.removeItem(`${PREFIX}items_${listId}`).catch(() => {});
   },
+  getPhoto: (photoId: string) => read<string>(`photo_${photoId}`),
+  setPhoto: (photoId: string, image: string) => write(`photo_${photoId}`, image),
+  removePhoto: (photoId: string) => {
+    AsyncStorage.removeItem(`${PREFIX}photo_${photoId}`).catch(() => {});
+  },
+  /** Photos gardées, de la plus ancienne à la plus récente. */
+  getPhotoIndex: () => read<Array<{ id: string; size: number }>>('photos'),
+  setPhotoIndex: (index: Array<{ id: string; size: number }>) => write('photos', index),
   clear: async () => {
     const keys = await AsyncStorage.getAllKeys();
     await Promise.all(keys.filter((k) => k.startsWith(PREFIX)).map((k) => AsyncStorage.removeItem(k)));

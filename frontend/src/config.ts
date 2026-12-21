@@ -6,7 +6,11 @@ const API_URL_KEY = 'oqilo_api_url';
 const TOKEN_KEY = 'oqilo_token';
 const ACTIVE_FAMILY_KEY = 'oqilo_active_family_id';
 
+/** Vide si l'app installée ne connaît pas encore l'adresse du serveur. */
 export function getDefaultApiUrl(): string {
+  const configured = process.env.EXPO_PUBLIC_API_URL;
+  if (configured) return configured;
+  if (!__DEV__) return '';
   // In Expo Go on a physical device, hostUri looks like "192.168.1.42:8081"
   const hostUri = Constants.expoConfig?.hostUri;
   if (hostUri) {
@@ -32,7 +36,8 @@ export async function setApiUrl(url: string): Promise<void> {
     await AsyncStorage.removeItem(API_URL_KEY);
     return;
   }
-  await AsyncStorage.setItem(API_URL_KEY, cleaned);
+  const full = /^https?:\/\//i.test(cleaned) ? cleaned : `http://${cleaned}`;
+  await AsyncStorage.setItem(API_URL_KEY, full);
 }
 
 export async function getToken(): Promise<string | null> {

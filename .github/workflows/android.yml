@@ -1,0 +1,132 @@
+name: Android
+
+# Un tag « v1.0 » fabrique l'APK et le bundle, puis les publie dans une release.
+# Lancé à la main, le workflow les laisse seulement en pièces jointes.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: go vet ./...
+      - run: go test ./...
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # Adresse du serveur proposée par défaut dans l'app (facultatif).
+      EXPO_PUBLIC_API_URL: ${{ vars.API_URL }}
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: node --test src/utils/*.test.mjs
+
+      - name: Version
+        id: version
+        run: |
+          version=$(node -p "require('./app.json').expo.version")
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Le tag $GITHUB_REF_NAME ne correspond pas à la version $version de app.json"
+            exit 1
+          fi
+          # Android refuse une mise à jour dont le numéro interne n'augmente pas.
+          jq --argjson code "$GITHUB_RUN_NUMBER" '.expo.android.versionCode = $code' app.json > app.tmp
+          mv app.tmp app.json
+          echo "name=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Projet Android
+        run: npx expo prebuild --platform android --no-install
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Clé de signature
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          mkdir -p ~/.gradle
+          {
+            echo "android.injected.signing.store.file=$RUNNER_TEMP/release.keystore"
+            echo "android.injected.signing.store.password=$STORE_PASSWORD"
+            echo "android.injected.signing.key.alias=$KEY_ALIAS"
+            echo "android.injected.signing.key.password=$KEY_PASSWORD"
+          } >> ~/.gradle/gradle.properties
+
+      - name: APK et bundle
+        working-directory: frontend/android
+        run: >
+          ./gradlew assembleRelease bundleRelease --no-daemon
+          -PreactNativeArchitectures=armeabi-v7a,arm64-v8a
+          "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g"
+
+      - name: Contrôle
+        env:
+          VERSION: ${{ steps.version.outputs.name }}
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/Oqilo-$VERSION.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "dist/Oqilo-$VERSION.aab"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt2" dump badging "dist/Oqilo-$VERSION.apk" | grep -E "^(package|application-label:|native-code|uses-permission)"
+          "$tools/apksigner" verify --print-certs "dist/Oqilo-$VERSION.apk" | grep "DN"
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Oqilo-${{ steps.version.outputs.name }}
+          path: frontend/dist/
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [tests, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Oqilo $GITHUB_REF_NAME" --generate-notes

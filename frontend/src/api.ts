@@ -13,8 +13,13 @@ import type {
 } from './types';
 
 const TIMEOUT_MS = 8000;
+const UPLOAD_TIMEOUT_MS = 30000;
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  options: RequestInit = {},
+  timeout = TIMEOUT_MS,
+): Promise<T> {
   const apiUrl = await getApiUrl();
   const token = await getToken();
 
@@ -28,7 +33,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   // En magasin, un réseau très faible peut laisser une requête sans réponse.
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeout);
   let res: Response;
   let text: string;
   try {
@@ -158,6 +163,21 @@ export const api = {
 
   getBarcode: (familyId: string, code: string) =>
     request<ScannedProduct>(`/api/families/${familyId}/barcodes/${code}`),
+
+  /** `image` : JPEG en base64. Remplace la photo existante du produit. */
+  setPhoto: (familyId: string, name: string, image: string) =>
+    request<{ photoId: string }>(
+      `/api/families/${familyId}/photos`,
+      { method: 'POST', body: JSON.stringify({ name, image }) },
+      UPLOAD_TIMEOUT_MS,
+    ),
+
+  /** JPEG en base64. Réservé à la famille : passe par une requête avec la session. */
+  getPhoto: (photoId: string) =>
+    request<{ image: string }>(`/api/photos/${photoId}`, {}, UPLOAD_TIMEOUT_MS),
+
+  deletePhoto: (photoId: string) =>
+    request<{ deleted: boolean }>(`/api/photos/${photoId}`, { method: 'DELETE' }),
 
   getCategoryOrder: (familyId: string) =>
     request<{ order: string[] }>(`/api/families/${familyId}/category-order`),

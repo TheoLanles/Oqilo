@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api';
 import { newId, type OfflineAction, type Outcome } from '../offlineQueue';
 import { hiddenSpinner, RefreshBar } from '../components/motion';
+import { PhotoViewer, ProductPhoto } from '../components/ProductPhoto';
 import { ProductScannerModal } from '../components/ProductScannerModal';
 import {
   ActionMenu,
@@ -37,6 +38,7 @@ import {
   type ShoppingList,
 } from '../types';
 import { suggestCategory } from '../utils/categorize';
+import { pickPhoto, type PhotoOrigin } from '../utils/pickPhoto';
 import { formatQuantity, parseEntry } from '../utils/quantity';
 import { activeShoppers, shoppersLabel } from '../utils/trips';
 
@@ -96,7 +98,12 @@ export function ListDetailScreen({
   const [showOptions, setShowOptions] = useState(false);
   const [showChecked, setShowChecked] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{ text: string; undo?: () => void } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    text: string;
+    undo?: () => void;
+    /** Reste affiché jusqu'au message suivant. */
+    pending?: boolean;
+  } | null>(null);
 
   const entryName = nameIsExact ? name.trim() : parseEntry(name).name;
 
@@ -107,6 +114,10 @@ export function ListDetailScreen({
   /** Article pas trouvé pour lequel on propose autre chose. */
   const [replacing, setReplacing] = useState<ShoppingItem | null>(null);
   const [replacement, setReplacement] = useState('');
+
+  /** Article dont on choisit la photo, puis article dont on la regarde. */
+  const [photographing, setPhotographing] = useState<ShoppingItem | null>(null);
+  const [viewing, setViewing] = useState<ShoppingItem | null>(null);
 
   // Edit item modal
   const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null);
@@ -144,7 +155,7 @@ export function ListDetailScreen({
   }, [entryName, nameIsExact, familyId]);
 
   useEffect(() => {
-    if (!feedback) return;
+    if (!feedback || feedback.pending) return;
     const t = setTimeout(() => setFeedback(null), feedback.undo ? 6000 : 3000);
     return () => clearTimeout(t);
   }, [feedback]);
@@ -338,6 +349,41 @@ export function ListDetailScreen({
       text: `Pas trouvé : ${item.name}`,
       undo: () => patchItem(item, { isMissing: false }),
     });
+  };
+
+  const addPhoto = async (item: ShoppingItem, origin: PhotoOrigin) => {
+    try {
+      const image = await pickPhoto(origin);
+      if (!image) return;
+      setFeedback({ text: 'Envoi de la photo…', pending: true });
+      await api.setPhoto(familyId, item.name, image);
+      setFeedback({ text: `Photo ajoutée : ${item.name}` });
+      onRefresh();
+    } catch (err) {
+      setFeedback(null);
+      Alert.alert('Photo non ajoutée', (err as Error).message);
+    }
+  };
+
+  const removePhoto = (item: ShoppingItem) => {
+    const { photoId } = item;
+    if (!photoId) return;
+    Alert.alert('Retirer la photo', `${item.name} n’aura plus de photo, pour toute la famille.`, [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Retirer',
+        style: 'destructive',
+        onPress: async () => {
+          setViewing(null);
+          try {
+            await api.deletePhoto(photoId);
+            onRefresh();
+          } catch (err) {
+            Alert.alert('Photo non retirée', (err as Error).message);
+          }
+        },
+      },
+    ]);
   };
 
   const handleReplace = async () => {
@@ -578,6 +624,13 @@ export function ListDetailScreen({
       });
     }
     itemActions.push(
+      item.photoId
+        ? { label: 'Voir la photo', icon: 'image-outline', onPress: () => setViewing(item) }
+        : {
+            label: 'Ajouter une photo',
+            icon: 'camera-outline',
+            onPress: () => setPhotographing(item),
+          },
       { label: 'Modifier', icon: 'pencil', onPress: () => openEditItem(item) },
       {
         label: 'Supprimer',
@@ -647,6 +700,16 @@ export function ListDetailScreen({
             </View>
           )}
         </Pressable>
+        {item.photoId && !item.isChecked && (
+          <Pressable
+            style={({ pressed }) => [styles.photoBtn, pressed && styles.pressed]}
+            accessibilityRole="imagebutton"
+            accessibilityLabel={`Photo de ${item.name}`}
+            onPress={() => setViewing(item)}
+          >
+            <ProductPhoto photoId={item.photoId} style={styles.photo} />
+          </Pressable>
+        )}
         <IconButton
           icon="ellipsis-horizontal"
           size={20}
@@ -963,6 +1026,43 @@ export function ListDetailScreen({
         actions={itemActions}
       />
 
+      <ActionMenu
+        visible={Boolean(photographing)}
+        onClose={() => setPhotographing(null)}
+        title={`Photo de ${photographing?.name ?? ''}`}
+        actions={
+          photographing
+            ? [
+                {
+                  label: 'Prendre une photo',
+                  icon: 'camera-outline',
+                  onPress: () => addPhoto(photographing, 'camera'),
+                },
+                {
+                  label: 'Choisir dans la galerie',
+                  icon: 'images-outline',
+                  onPress: () => addPhoto(photographing, 'library'),
+                },
+              ]
+            : []
+        }
+      />
+
+      <PhotoViewer
+        visible={Boolean(viewing)}
+        photoId={viewing?.photoId}
+        title={viewing?.name ?? ''}
+        detail={viewing?.note ?? ''}
+        onClose={() => setViewing(null)}
+        onReplace={() => {
+          const item = viewing;
+          setViewing(null);
+          // iOS n'ouvre pas une fenêtre tant que la précédente se ferme.
+          setTimeout(() => setPhotographing(item), 400);
+        }}
+        onRemove={() => viewing && removePhoto(viewing)}
+      />
+
       <Sheet
         visible={Boolean(replacing)}
         onClose={() => setReplacing(null)}
@@ -1205,6 +1305,8 @@ const createStyles = (colors: ThemeColors) =>
     itemName: { fontSize: 18, lineHeight: 24, color: colors.text },
     itemNameChecked: { color: colors.textMuted, textDecorationLine: 'line-through' },
     itemDetail: { fontSize: 14, lineHeight: 19, color: colors.textMuted },
+    photoBtn: { minHeight: 48, justifyContent: 'center', paddingLeft: 10 },
+    photo: { width: 44, height: 44, borderRadius: 6, backgroundColor: colors.surfaceMuted },
     qtyTag: {
       backgroundColor: colors.tag,
       borderRadius: 3,

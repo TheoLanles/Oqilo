@@ -36,7 +36,12 @@ export function AuthScreen({ onAuthenticated }: Props) {
   const [serverUrl, setServerUrl] = useState('');
 
   useEffect(() => {
-    getApiUrl().then(setServerUrl).catch(() => {});
+    getApiUrl()
+      .then((url) => {
+        setServerUrl(url);
+        if (!url) setShowServerConfig(true);
+      })
+      .catch(() => {});
   }, []);
 
   const handleSubmit = async () => {
@@ -49,8 +54,16 @@ export function AuthScreen({ onAuthenticated }: Props) {
       return;
     }
 
+    if (!serverUrl.trim()) {
+      setShowServerConfig(true);
+      Alert.alert('Adresse du serveur', 'Indiquez l’adresse du serveur, en bas de l’écran.');
+      return;
+    }
+
     setLoading(true);
     try {
+      // Une adresse trouvée automatiquement ne doit pas être figée.
+      if (serverUrl !== (await getApiUrl())) await setApiUrl(serverUrl);
       const res =
         mode === 'login'
           ? await api.login({ email: email.trim(), password })

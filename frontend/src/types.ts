@@ -66,6 +66,8 @@ export interface ShoppingItem {
   isMissing?: boolean;
   missingBy?: string;
   missingByName?: string;
+  /** Photo du produit, commune à toutes les listes de la famille. */
+  photoId?: string;
   createdAt: string;
   updatedAt: string;
 }

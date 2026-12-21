@@ -78,6 +78,9 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /api/families/{familyId}/pantry", s.requireAuth(s.handleChangePantry))
 	s.mux.HandleFunc("PATCH /api/pantry/{itemId}", s.requireAuth(s.handleUpdatePantryItem))
 	s.mux.HandleFunc("DELETE /api/pantry/{itemId}", s.requireAuth(s.handleDeletePantryItem))
+	s.mux.HandleFunc("POST /api/families/{familyId}/photos", s.requireAuth(s.handleSetPhoto))
+	s.mux.HandleFunc("GET /api/photos/{photoId}", s.requireAuth(s.handleGetPhoto))
+	s.mux.HandleFunc("DELETE /api/photos/{photoId}", s.requireAuth(s.handleDeletePhoto))
 	s.mux.HandleFunc("GET /api/families/{familyId}/category-order", s.requireAuth(s.handleGetCategoryOrder))
 	s.mux.HandleFunc("PUT /api/families/{familyId}/category-order", s.requireAuth(s.handleSetCategoryOrder))
 
@@ -1200,6 +1203,8 @@ func (s *Server) handleListItems(w http.ResponseWriter, r *http.Request) {
 		it.IsMissing = it.MissingBy != nil
 		items = append(items, it)
 	}
+	rows.Close()
+	s.fillPhotos(familyID, items)
 	writeJSON(w, http.StatusOK, items)
 }
 
@@ -1388,6 +1393,7 @@ func (s *Server) handleCreateItem(w http.ResponseWriter, r *http.Request) {
 		"isMissing":     item.IsMissing,
 		"missingBy":     item.MissingBy,
 		"missingByName": item.MissingByName,
+		"photoId":       item.PhotoID,
 		"createdAt":     item.CreatedAt,
 		"updatedAt":     item.UpdatedAt,
 	})
@@ -1489,6 +1495,9 @@ func (s *Server) handleUpdateItem(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimSpace(*req.Name)
 		if name != "" {
 			_, _ = s.db.Exec(`UPDATE shopping_items SET name = ?, updated_at = ? WHERE id = ?`, name, now, itemID)
+			if !strings.EqualFold(name, oldName) {
+				s.copyPhoto(familyID, oldName, name)
+			}
 		}
 	}
 	if req.Quantity != nil {
@@ -1623,6 +1632,11 @@ func (s *Server) getItemByID(itemID string) (*models.ShoppingItem, error) {
 	}
 	it.IsChecked = isChecked == 1
 	it.IsMissing = it.MissingBy != nil
+	if familyID, err := s.listFamilyID(it.ListID); err == nil {
+		one := []models.ShoppingItem{it}
+		s.fillPhotos(familyID, one)
+		it = one[0]
+	}
 	return &it, nil
 }
 
