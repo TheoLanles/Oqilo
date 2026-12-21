@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Oqilo">
+  <rect width="1024" height="1024" rx="225" fill="#FFD84D"/>
+  <g transform="translate(512 512) rotate(14) scale(1.28)">
+    <path d="M-52.2 -253.3Q0 -300 52.2 -253.3L145.3 -170.0Q190 -130 190.0 -70.0L190.0 238.0Q190 290 138.0 290.0L-138.0 290.0Q-190 290 -190.0 238.0L-190.0 -70.0Q-190 -130 -145.3 -170.0Z" fill="#FFFFFF"/>
+    <circle cx="0" cy="-160" r="38" fill="#2A1526"/>
+    <path d="M-98 78L-28 148L104 0" fill="none" stroke="#2A1526" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

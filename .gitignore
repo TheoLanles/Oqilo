@@ -1,41 +1,16 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
+# Base de données : comptes et listes réels
+*.db
+*.db-shm
+*.db-wal
 
-# dependencies
-node_modules/
+# Programmes compilés
+*.exe
+backend/tmp/
 
-# Expo
-.expo/
-dist/
-web-build/
-expo-env.d.ts
+# Réglages locaux et secrets
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
 
-# Native
-.kotlin/
-*.orig.*
-*.jks
-*.p8
-*.p12
-*.key
-*.mobileprovision
-
-# Metro
-.metro-health-check*
-
-# debug
-npm-debug.*
-yarn-debug.*
-yarn-error.*
-
-# macOS
-.DS_Store
-*.pem
-
-# local env files
-.env*.local
-
-# typescript
-*.tsbuildinfo
-
-# generated native folders
-/ios
-/android
+__pycache__/
