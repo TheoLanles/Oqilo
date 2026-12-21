@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert } from '../components/dialog';
 import { api } from '../api';
 import { getApiUrl, setApiUrl, setToken } from '../config';
 import { Button, ColorPicker, Field } from '../components/ui';

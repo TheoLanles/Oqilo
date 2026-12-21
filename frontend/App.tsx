@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   AppState,
   BackHandler,
   Image,
@@ -14,6 +13,7 @@ import { BarlowCondensed_600SemiBold } from '@expo-google-fonts/barlow-condensed
 import { BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed/700Bold';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, DialogHost } from './src/components/dialog';
 import { api } from './src/api';
 import { cache } from './src/cache';
 import {
@@ -70,6 +70,7 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeProvider>
         <AppContent />
+        <DialogHost />
       </ThemeProvider>
     </SafeAreaProvider>
   );

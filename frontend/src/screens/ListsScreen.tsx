@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Alert,
   FlatList,
   Pressable,
   RefreshControl,
@@ -11,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert } from '../components/dialog';
 import { api } from '../api';
 import { Avatar } from '../components/Avatar';
 import { hiddenSpinner, RefreshBar } from '../components/motion';

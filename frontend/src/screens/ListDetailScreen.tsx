@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -15,6 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert } from '../components/dialog';
 import { api } from '../api';
 import { newId, type OfflineAction, type Outcome } from '../offlineQueue';
 import { hiddenSpinner, RefreshBar } from '../components/motion';
