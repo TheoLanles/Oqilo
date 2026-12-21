@@ -11,6 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Alert } from '../components/dialog';
+import { openPrivacy } from '../privacy';
 import { api } from '../api';
 import { getApiUrl, setApiUrl, setToken } from '../config';
 import { Button, ColorPicker, Field } from '../components/ui';
@@ -188,6 +189,11 @@ export function AuthScreen({ onAuthenticated }: Props) {
               <Button variant="secondary" label="Tester" onPress={handleSaveServerUrl} />
             </View>
           )}
+          <Pressable accessibilityRole="link" onPress={openPrivacy} style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}>
+            <Text style={{ fontSize: 14, color: colors.textMuted, textDecorationLine: 'underline' }}>
+              Politique de confidentialité
+            </Text>
+          </Pressable>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

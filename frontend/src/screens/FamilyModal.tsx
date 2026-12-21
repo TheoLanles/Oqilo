@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
 import { Alert } from '../components/dialog';
+import { openPrivacy } from '../privacy';
 import { api } from '../api';
 import { Avatar } from '../components/Avatar';
 import { QrScannerModal } from '../components/QrScannerModal';
@@ -341,6 +342,7 @@ export function FamilyModal({
         </View>
       )}
 
+      <Button variant="text" label="Politique de confidentialité" icon="shield-checkmark-outline" onPress={openPrivacy} />
       <Button variant="secondary" label="Se déconnecter" onPress={onLogout} />
     </View>
   );
